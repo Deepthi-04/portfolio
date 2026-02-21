@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Portfolio Preview</title>
+
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Framer Motion -->
+    <script src="https://unpkg.com/framer-motion/dist/framer-motion.js"></script>
+
+    <!-- Lucide Icons (Script) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        background: '#ffffff',
+                        foreground: '#000000',
+                    }
+                }
+            },
+            darkMode: 'class'
+        }
+    </script>
+
+    <style type="text/tailwindcss">
+        @layer utilities {
+        .glass-nav {
+          @apply bg-white/80 backdrop-blur-md border-b border-gray-200 dark:bg-black/80 dark:border-gray-800;
+        }
+      }
+      body {
+        font-family: 'Inter', sans-serif;
+      }
+    </style>
+</head>
+
+<body class="bg-white text-black dark:bg-black dark:text-white transition-colors duration-300">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+        const { motion } = Motion;
+
+        // --- Icons (Simple SVG Components for Preview) ---
+        const Icon = ({ name, size = 24, className }) => {
+            // In a real app we'd import these, but for preview we use simplistic placeholders or lucide's createIcons
+            // Here I'll use simple text fallback if Lucide script doesn't auto-replace, 
+            // but actually, let's just use simple SVG paths for key icons to make it look decent.
+
+            const icons = {
+                menu: <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="4" y1="12" x2="20" y2="12" /><line x1="4" y1="6" x2="20" y2="6" /><line x1="4" y1="18" x2="20" y2="18" /></svg>,
+                x: <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>,
+                github: <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" /><path d="M9 18c-4.51 2-5-2-7-2" /></svg>,
+                linkedin: <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" /><rect width="4" height="12" x="2" y="9" /><circle cx="4" cy="4" r="2" /></svg>,
+                twitter: <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-12.7 12.5S.2 5.3 7.8 4.5c2.1-.1 3.2.4 3.2.4l1 5s3.8-3.9 6-3.8c0 0-2.3 3.6-1.5 5 2.5-1.1 5.5-2.6 5.5-2.6z" /></svg>,
+                mail: <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect width="20" height="16" x="2" y="4" rx="2" /><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" /></svg>,
+                mapPin: <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></svg>,
+                externalLink: <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /><polyline points="15 3 21 3 21 9" /><line x1="10" y1="14" x2="21" y2="3" /></svg>,
+                calendar: <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect width="18" height="18" x="3" y="4" rx="2" ry="2" /><line x1="16" x2="16" y1="2" y2="6" /><line x1="8" x2="8" y1="2" y2="6" /><line x1="3" x2="21" y1="10" y2="10" /></svg>,
+                briefcase: <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect width="20" height="14" x="2" y="7" rx="2" ry="2" /><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" /></svg>,
+            };
+            return icons[name] || null;
+        };
+
+        // --- Data ---
+        const resumeData = {
+            personalInfo: {
+                name: "Deepthi Nidasanametla",
+                title: "Software Engineer",
+                email: "deepthi.nidasanametla0404@gmail.com",
+                location: "United States",
+                phone: "+1 (512) 571-0005",
+                social: {
+                    github: "https://github.com/Deepthi-04",
+                    linkedin: "https://linkedin.com/in/dn04",
+                    twitter: "#",
+                },
+                about: "I am a Software Engineer with expertise in building scalable distributed systems and full-stack applications. My background includes optimizing performance for high-traffic platforms at JP Morgan Chase & Co. and architecting cloud-native solutions. I am proficient in Java, Go, React, and cloud technologies like AWS and Kubernetes.",
+            },
+            experience: [
+                {
+                    company: "JP Morgan Chase & Co.",
+                    role: "Software Engineer",
+                    startDate: "Jun 2023",
+                    endDate: "Jul 2024",
+                    description: "Developed full-stack application using Java Spring Framework, RESTful APIs, and SQL Server, serving 2,500+ users with 25% performance optimization. Built 12+ scalable APIs reducing response time from 8s to 2s. Implemented CI/CD pipelines with Jenkins and optimized system performance using AWS services (Lambda, S3, EC2) and Docker/Kubernetes.",
+                },
+                {
+                    company: "JP Morgan Chase & Co.",
+                    role: "Software Engineer Intern",
+                    startDate: "Feb 2023",
+                    endDate: "May 2023",
+                    description: "Developed responsive web components using React.js, translating UI/UX mock-ups into functional pages. improved engagement by 20%. Collaborated with cross-functional teams to deliver 8+ feature releases ahead of schedule.",
+                },
+                {
+                    company: "Computer Society of India Student Chapter",
+                    role: "AI/ML Intern",
+                    startDate: "Jun 2022",
+                    endDate: "Dec 2022",
+                    description: "Architected cloud-native AI/ML solutions on AWS EC2, building a student management portal serving 1,200+ users. Implemented AI-enhanced authentication and intelligent caching with Redis, reducing database queries by 60%.",
+                },
+            ],
+            education: [
+                {
+                    institution: "University Of Florida",
+                    degree: "Master of Science in Computer and Information Science",
+                    startDate: "Aug 2024",
+                    endDate: "May 2026",
+                },
+                {
+                    institution: "VNR Vignana Jyothi Institute of Engineering and Technology",
+                    degree: "Bachelor of Technology in Computer Science and Engineering",
+                    startDate: "Aug 2019",
+                    endDate: "May 2023",
+                },
+            ],
+            skills: [
+                "Java", "C++", "Go", "JavaScript", "Python", "React", "TypeScript",
+                "Spring Framework", "Hibernate", "RESTful APIs",
+                "AWS", "Azure", "GCP", "Docker", "Kubernetes",
+                "Microservices", "Kafka", "RabbitMQ", "Redis",
+                "PostgreSQL", "SQL", "NoSQL", "Git"
+            ],
+            projects: [
+                {
+                    title: "Impacta",
+                    description: "Full-stack crowdfunding platform using React.js, TypeScript, Go, and PostgreSQL. Implemented encrypted payment processing, real-time tracking, and role-based authentication.",
+                    link: "https://github.com/Deepthi-04",
+                    tags: ["React", "TypeScript", "Go", "PostgreSQL"],
+                },
+                {
+                    title: "Reddit Clone with Actor Model",
+                    description: "Scalable forum application using Go and ProtoActor with distributed Actor Model architecture. Supports 10,000+ concurrent users with real-time voting and threading.",
+                    link: "https://github.com/Deepthi-04",
+                    tags: ["Go", "ProtoActor", "Distributed Systems"],
+                },
+                {
+                    title: "Cross-Lingual Speech Emotion Recognition",
+                    description: "Scalable data pipeline using Python and TensorFlow to process 5,000+ audio samples across 8 languages. Achieved 87% accuracy with CNN and LLMs.",
+                    link: "https://github.com/Deepthi-04",
+                    tags: ["Python", "TensorFlow", "CNN", "LLM"],
+                },
+            ],
+        };
+
+        // --- Components ---
+
+        const Navbar = () => {
+            const [isOpen, setIsOpen] = useState(false);
+            const [scrolled, setScrolled] = useState(false);
+
+            useEffect(() => {
+                const handleScroll = () => setScrolled(window.scrollY > 50);
+                window.addEventListener("scroll", handleScroll);
+                return () => window.removeEventListener("scroll", handleScroll);
+            }, []);
+
+            const navLinks = [
+                { name: "About", href: "#about" },
+                { name: "Experience", href: "#experience" },
+                { name: "Projects", href: "#projects" },
+                { name: "Contact", href: "#contact" },
+            ];
+
+            return (
+                <nav className={`fixed w-full z-50 transition-all duration-300 ${scrolled ? "glass-nav shadow-sm" : "bg-transparent"}`}>
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="flex items-center justify-between h-16">
+                            <div className="flex-shrink-0">
+                                <a href="#" className="font-bold text-xl tracking-tighter">PORTFOLIO</a>
+                            </div>
+                            <div className="hidden md:block">
+                                <div className="ml-10 flex items-baseline space-x-8">
+                                    {navLinks.map((link) => (
+                                        <a key={link.name} href={link.href} className="text-sm font-medium hover:text-blue-600 transition-colors">{link.name}</a>
+                                    ))}
+                                </div>
+                            </div>
+                            <div className="-mr-2 flex md:hidden">
+                                <button onClick={() => setIsOpen(!isOpen)} className="inline-flex items-center justify-center p-2 rounded-md hover:text-blue-600 focus:outline-none">
+                                    {isOpen ? <Icon name="x" /> : <Icon name="menu" />}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    {isOpen && (
+                        <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="md:hidden bg-white dark:bg-black shadow-lg">
+                            <div className="px-2 pt-2 pb-3 space-y-1 sm:px-3">
+                                {navLinks.map((link) => (
+                                    <a key={link.name} href={link.href} className="block px-3 py-2 rounded-md text-base font-medium hover:text-blue-600 hover:bg-gray-50 dark:hover:bg-gray-900" onClick={() => setIsOpen(false)}>{link.name}</a>
+                                ))}
+                            </div>
+                        </motion.div>
+                    )}
+                </nav>
+            );
+        };
+
+        const Hero = () => {
+            return (
+                <section id="about" className="h-screen flex items-center justify-center relative overflow-hidden">
+                    <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-400/30 rounded-full blur-[100px]" />
+                    <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-purple-400/30 rounded-full blur-[100px]" />
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
+                        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+                            <h2 className="text-xl md:text-2xl font-medium mb-4 text-gray-600 dark:text-gray-300">Hello, I'm {resumeData.personalInfo.name}</h2>
+                            <h1 className="text-5xl md:text-7xl font-bold tracking-tight mb-6 bg-clip-text text-transparent bg-gradient-to-r from-blue-600 to-purple-600">{resumeData.personalInfo.title}</h1>
+                            <p className="text-lg md:text-xl text-gray-600 dark:text-gray-400 max-w-2xl mx-auto mb-10">{resumeData.personalInfo.about}</p>
+                            <div className="flex flex-col md:flex-row items-center justify-center gap-4">
+                                <a href="#projects" className="px-8 py-3 rounded-full bg-blue-600 text-white font-medium hover:bg-blue-700 transition-colors flex items-center gap-2">View My Work <Icon name="externalLink" size={18} /></a>
+                                <a href="#contact" className="px-8 py-3 rounded-full border border-gray-300 dark:border-gray-700 hover:border-gray-400 transition-colors">Contact Me</a>
+                            </div>
+                            <div className="mt-12 flex items-center justify-center gap-6">
+                                <a href={resumeData.personalInfo.social.github} target="_blank" className="text-gray-500 hover:text-black dark:hover:text-white transition-colors"><Icon name="github" /></a>
+                                <a href={resumeData.personalInfo.social.linkedin} target="_blank" className="text-gray-500 hover:text-blue-600 transition-colors"><Icon name="linkedin" /></a>
+                                <a href={resumeData.personalInfo.social.twitter} target="_blank" className="text-gray-500 hover:text-blue-400 transition-colors"><Icon name="twitter" /></a>
+                            </div>
+                        </motion.div>
+                    </div>
+                </section>
+            );
+        };
+
+        const Experience = () => {
+            return (
+                <section id="experience" className="py-20 bg-gray-50 dark:bg-gray-900">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5 }} className="text-center mb-16">
+                            <h2 className="text-3xl font-bold tracking-tight text-gray-900 dark:text-white sm:text-4xl">Work Experience</h2>
+                            <p className="mt-4 text-lg text-gray-600 dark:text-gray-400">My professional journey and career highlights.</p>
+                        </motion.div>
+                        <div className="relative">
+                            <div className="absolute left-0 md:left-1/2 transform md:-translate-x-1/2 h-full w-1 bg-gray-200 dark:bg-gray-700" />
+                            <div className="space-y-12">
+                                {resumeData.experience.map((job, index) => (
+                                    <motion.div key={index} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5, delay: index * 0.1 }} className={`relative flex flex-col md:flex-row ${index % 2 === 0 ? "md:flex-row-reverse" : ""}`}>
+                                        <div className="absolute left-[-5px] md:left-1/2 transform md:-translate-x-1/2 w-4 h-4 bg-blue-600 rounded-full border-4 border-white dark:border-gray-900 z-10 mt-1.5 md:mt-0" />
+                                        <div className="md:w-1/2 md:px-8 pl-8">
+                                            <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm hover:shadow-md transition-shadow">
+                                                <div className="flex items-center justify-between mb-2">
+                                                    <h3 className="text-xl font-semibold text-gray-900 dark:text-white">{job.role}</h3>
+                                                    <div className="flex items-center text-sm text-gray-500 dark:text-gray-400"><Icon name="calendar" size={14} className="mr-1" /> {job.startDate} - {job.endDate}</div>
+                                                </div>
+                                                <div className="flex items-center text-blue-600 mb-4"><Icon name="briefcase" size={16} className="mr-2" /> {job.company}</div>
+                                                <p className="text-gray-600 dark:text-gray-300">{job.description}</p>
+                                            </div>
+                                        </div>
+                                        <div className="md:w-1/2" />
+                                    </motion.div>
+                                ))}
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        const Projects = () => {
+            return (
+                <section id="projects" className="py-20 bg-white dark:bg-black">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5 }} className="text-center mb-16">
+                            <h2 className="text-3xl font-bold tracking-tight text-gray-900 dark:text-white sm:text-4xl">Featured Projects</h2>
+                            <p className="mt-4 text-lg text-gray-600 dark:text-gray-400">A selection of projects I've worked on.</p>
+                        </motion.div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                            {resumeData.projects.map((project, index) => (
+                                <motion.div key={index} initial={{ opacity: 0, scale: 0.9 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ duration: 0.5, delay: index * 0.1 }} className="bg-gray-50 dark:bg-gray-900 rounded-xl overflow-hidden hover:shadow-xl transition-shadow duration-300 border border-gray-100 dark:border-gray-800">
+                                    <div className="h-48 bg-gray-200 dark:bg-gray-800 flex items-center justify-center"><span className="text-gray-400">Project Image Placeholder</span></div>
+                                    <div className="p-6">
+                                        <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">{project.title}</h3>
+                                        <p className="text-gray-600 dark:text-gray-400 mb-4 line-clamp-3">{project.description}</p>
+                                        <div className="flex flex-wrap gap-2 mb-6">
+                                            {project.tags.map((tag) => (
+                                                <span key={tag} className="px-3 py-1 bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 text-xs font-medium rounded-full">{tag}</span>
+                                            ))}
+                                        </div>
+                                        <div className="flex items-center gap-4">
+                                            <a href={project.link} target="_blank" className="flex items-center text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"><Icon name="externalLink" size={16} className="mr-2" /> Live Demo</a>
+                                            <a href="#" className="flex items-center text-sm font-medium text-gray-600 dark:text-gray-300 hover:text-black dark:hover:text-white transition-colors"><Icon name="github" size={16} className="mr-2" /> Source Code</a>
+                                        </div>
+                                    </div>
+                                </motion.div>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        const Skills = () => {
+            return (
+                <section id="skills" className="py-20 bg-gray-50 dark:bg-gray-900">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5 }} className="text-center mb-16">
+                            <h2 className="text-3xl font-bold tracking-tight text-gray-900 dark:text-white sm:text-4xl">Technical Skills</h2>
+                            <p className="mt-4 text-lg text-gray-600 dark:text-gray-400">Technologies and tools I work with.</p>
+                        </motion.div>
+                        <div className="flex flex-wrap justify-center gap-4">
+                            {resumeData.skills.map((skill, index) => (
+                                <motion.div key={skill} initial={{ opacity: 0, scale: 0.8 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ duration: 0.3, delay: index * 0.05 }} whileHover={{ scale: 1.05 }} className="px-6 py-3 bg-white dark:bg-gray-800 rounded-lg shadow-sm font-medium text-gray-800 dark:text-gray-200 border border-gray-100 dark:border-gray-700 cursor-default">
+                                    {skill}
+                                </motion.div>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        const Contact = () => {
+            return (
+                <section id="contact" className="py-20 bg-white dark:bg-black">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="max-w-3xl mx-auto text-center">
+                            <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.5 }}>
+                                <h2 className="text-3xl font-bold tracking-tight text-gray-900 dark:text-white sm:text-4xl mb-6">Get in Touch</h2>
+                                <p className="text-lg text-gray-600 dark:text-gray-400 mb-12">I'm always open to discussing new projects, creative ideas for opportunities to be part of your visions.</p>
+                                <div className="flex flex-col md:flex-row items-center justify-center gap-8 mb-12">
+                                    <div className="flex items-center gap-3">
+                                        <div className="p-3 bg-blue-100 dark:bg-blue-900/30 rounded-full text-blue-600 dark:text-blue-400"><Icon name="mail" size={24} /></div>
+                                        <div className="text-left"><div className="text-sm text-gray-500 dark:text-gray-400">Email</div><a href={`mailto:${resumeData.personalInfo.email}`} className="font-medium text-gray-900 dark:text-white hover:text-blue-600 transition-colors">{resumeData.personalInfo.email}</a></div>
+                                    </div>
+                                    <div className="flex items-center gap-3">
+                                        <div className="p-3 bg-purple-100 dark:bg-purple-900/30 rounded-full text-purple-600 dark:text-purple-400"><Icon name="mapPin" size={24} /></div>
+                                        <div className="text-left"><div className="text-sm text-gray-500 dark:text-gray-400">Location</div><div className="font-medium text-gray-900 dark:text-white">{resumeData.personalInfo.location}</div></div>
+                                    </div>
+                                </div>
+                                <div className="bg-gray-50 dark:bg-gray-900 p-8 rounded-2xl">
+                                    <form className="space-y-6">
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                            <div><label htmlFor="name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 text-left mb-1">Name</label><input type="text" id="name" className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-black focus:ring-2 focus:ring-blue-500 outline-none transition-all" placeholder="Your Name" /></div>
+                                            <div><label htmlFor="email" className="block text-sm font-medium text-gray-700 dark:text-gray-300 text-left mb-1">Email</label><input type="email" id="email" className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-black focus:ring-2 focus:ring-blue-500 outline-none transition-all" placeholder="your@email.com" /></div>
+                                        </div>
+                                        <div><label htmlFor="message" className="block text-sm font-medium text-gray-700 dark:text-gray-300 text-left mb-1">Message</label><textarea id="message" rows={4} className="w-full px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-black focus:ring-2 focus:ring-blue-500 outline-none transition-all" placeholder="Tell me about your project..." /></div>
+                                        <button type="button" className="w-full py-3 px-6 rounded-lg bg-gradient-to-r from-blue-600 to-purple-600 text-white font-medium hover:opacity-90 transition-opacity">Send Message</button>
+                                    </form>
+                                </div>
+                            </motion.div>
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        const App = () => {
+            return (
+                <main className="min-h-screen">
+                    <Navbar />
+                    <Hero />
+                    <Experience />
+                    <Projects />
+                    <Skills />
+                    <Contact />
+                    <footer className="py-8 text-center text-sm text-gray-500 dark:text-gray-400 border-t border-gray-100 dark:border-gray-900">
+                        <p>© {new Date().getFullYear()} All rights reserved.</p>
+                    </footer>
+                </main>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+
+</html>

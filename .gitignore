@@ -1,0 +1,22 @@
+build output
+.next/
+out/
+
+# Dependencies
+node_modules/
+
+# TypeScript declaration file
+next-env.d.ts
+
+# Environment variables
+.env*.local
+
+# macOS system files
+.DS_Store
+
+# VS Code directory
+.vscode/
+
+# next-auth secret file
+.auth.generated.js
+
